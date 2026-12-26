@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Can I apply?</title>
+<meta name="description" content="Paste or upload a job post and a CV. Review the extracted text, then check how well they match.">
+<style>
+:root{color-scheme:light;--bg:#fff;--fg:#262626;--soft:#6b6b6b;--line:#ddd;--brand:#d9482b;--on:#fff;--tint:#fdf0ec}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#151515;--fg:#eee;--soft:#aaa;--line:#383838;--brand:#ff7a5c;--on:#1c0d09;--tint:#2b1a16}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151515;--fg:#eee;--soft:#aaa;--line:#383838;--brand:#ff7a5c;--on:#1c0d09;--tint:#2b1a16}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header,main,footer{max-width:42rem;margin:auto;padding:1rem 1.25rem}
+header{font-weight:700;font-size:1.6rem;color:var(--brand);border-bottom:1px solid var(--line)}
+h1{font-size:2.2rem;line-height:1.15;font-weight:500;margin:1rem 0 .4rem}
+h2{font-size:1.25rem;font-weight:500;margin-top:2.2rem}
+.sub,.hint{color:var(--soft)}
+.sub{margin:0 0 1.5rem}
+label.field{display:block;font-weight:500;margin:1.4rem 0 .4rem}
+textarea{box-sizing:border-box;width:100%;min-height:11rem;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:.7rem;resize:vertical}
+textarea:focus,select:focus{outline:2px solid var(--brand);outline-offset:1px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin:.65rem 0}
+.add,.small-button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--fg);border-radius:99px;padding:.35rem 1.1rem;font:inherit;font-size:.95rem;cursor:pointer;background:transparent;color:var(--fg)}
+.add input{position:absolute;opacity:0;width:1px;height:1px}
+.add:focus-within,.small-button:focus{outline:2px solid var(--brand);outline-offset:2px}
+select{font:inherit;font-size:.9rem;padding:.35rem .6rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.hint{font-size:.88rem;margin:.25rem 0 .65rem}
+.status{min-height:1.4em;color:var(--soft);font-size:.9rem}
+.consent{display:flex;align-items:flex-start;gap:.6rem;margin-top:1.4rem;font-size:.9rem;color:var(--soft)}
+.consent input{margin-top:.35rem;accent-color:var(--brand)}
+#go{display:block;width:100%;margin-top:1.2rem;font:500 1.15rem system-ui,sans-serif;background:var(--brand);color:var(--on);border:0;border-radius:99px;padding:.85rem;cursor:pointer}
+#go:disabled{opacity:.5;cursor:wait}
+section>div{border-bottom:1px solid var(--line);padding:.9rem 0}
+p{margin:.35rem 0}
+mark{display:block;background:var(--tint);color:inherit;border-radius:8px;padding:1rem}
+footer{color:var(--soft);font-size:.86rem;border-top:1px solid var(--line);margin-top:3rem}
+footer p{margin:.6rem 0}
+a{color:inherit}
+.file{border:1px solid var(--line);border-radius:8px;padding:.6rem;margin:.5rem 0}
+.file-head{display:flex;gap:.5rem;align-items:center}.file-head b{flex:1;overflow-wrap:anywhere;font-weight:500;font-size:.95rem}
+.file img,.file canvas{display:block;max-width:100%;margin-top:.5rem}.file textarea{min-height:9rem}
+</style>
+</head>
+<body>
+<header>fitcheck.</header>
+<main>
+<h1>Can you apply for this job?</h1>
+<p class="sub">Add the job post and your CV. Review the text before asking AI to compare them.</p>
+
+<label class="field" for="jdt">Job post</label>
+<textarea id="jdt" rows="8" placeholder="Paste the job description here, or upload a PDF or screenshot below."></textarea>
+<div class="controls">
+  <label class="add">+ Upload job post<input id="jdf" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" multiple></label>
+  <button class="small-button" id="clearjd" type="button">Clear all</button>
+</div>
+<div id="jdfiles"></div>
+<p class="hint" id="jdstate">Uploaded files are converted to editable text in this browser.</p>
+
+<label class="field" for="cvt">Your CV</label>
+<textarea id="cvt" rows="8" placeholder="Paste your CV here, or upload a PDF or screenshot below."></textarea>
+<div class="controls">
+  <label class="add">+ Upload CV<input id="cvf" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" multiple></label>
+  <button class="small-button" id="clearcv" type="button">Clear all</button>
+</div>
+<div id="cvfiles"></div>
+<p class="hint" id="cvstate">Check the extracted text and remove personal details you do not want analysed.</p>
+
+<div class="controls">
+  <label for="ocrLang" class="hint">OCR language for image/scanned PDFs:</label>
+  <select id="ocrLang">
+    <option value="eng">English</option>
+    <option value="eng+ben">English + Bangla</option>
+  </select>
+</div>
+
+<label class="consent">
+  <input id="consent" type="checkbox">
+  <span>I have checked my typed and extracted text and agree to send it to Cloudflare Workers AI for this analysis.</span>
+</label>
+
+<button id="go" type="button">Check</button>
+<p id="st" class="status" role="status" aria-live="polite"></p>
+<div id="out"></div>
+</main>
+
+<footer>
+  <p><strong>Privacy:</strong> PDF and image files are read and converted to text in your browser. The original files are not uploaded. When you press Check, only the typed and extracted text (with emails, mobile numbers and LinkedIn links masked, but not names or addresses) is sent to this site's Cloudflare Worker and processed by Cloudflare Workers AI.</p>
+  <p>Cloudflare says standard Workers AI inference requests are not retained after processing and are not used to train AI models. Cloudflare still processes the text to provide the service. Remove personal or confidential details before sending. Do not use this for highly sensitive information. AI can make mistakes.</p>
+  <p>Text extraction uses PDF.js and Tesseract.js. OCR quality depends on image clarity; review and correct the extracted text before checking.</p>
+</footer>
+
+<script>
+const WORKER_URL='PASTE_YOUR_WORKER_URL_HERE';
+const $=id=>document.getElementById(id);
+const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text||'';return node};
+const GROUPS=[['gap','Missing'],['part','Half there'],['have','You have this']];
+const MAX_FILE_BYTES=15*1024*1024;
+const MAX_PDF_PAGES=20;
+let readingFiles=false;
+let checking=false;
+const scriptPromises=new Map();
+const files={jd:[],cv:[]};
+const fullText=k=>[$(k+'t').value,...files[k].map(f=>f.text)].map(t=>t.trim()).filter(Boolean).join('\n\n');
+const mask=t=>t.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[email]').replace(/(https?:\/\/)?(www\.)?linkedin\.com\/\S+/gi,'[linkedin]').replace(/(\+?88[\s-]?)?\b01[3-9]\d{2}[\s-]?\d{6}\b/g,'[phone]').replace(/\+\d[\d\s-]{8,}\d/g,'[phone]');
+function changed(){$('consent').checked=false;clearResult()}
+async function preview(file,box){
+  if(file.type.startsWith('image/')){
+    const img=el('img');img.alt=file.name;img.src=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(img.src);box.append(img);return;
+  }
+  const pdfjs=await ensurePdfJs();
+  const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  for(let n=1;n<=pdf.numPages;n++){
+    const page=await pdf.getPage(n),viewport=page.getViewport({scale:1.2}),c=el('canvas');
+    c.width=viewport.width;c.height=viewport.height;box.append(c);
+    await page.render({canvasContext:c.getContext('2d'),viewport}).promise;
+  }
+  await pdf.destroy();
+}
+function addFile(k,file,text){
+  const entry={text:text.trim()},card=el('div'),head=el('div'),view=el('button','Preview'),cross=el('button','\u2715'),shown=el('div'),details=el('details'),box=el('textarea');
+  card.className='file';head.className='file-head';view.className=cross.className='small-button';view.type=cross.type='button';
+  cross.setAttribute('aria-label','Remove '+file.name);
+  view.onclick=async()=>{
+    if(shown.childNodes.length){shown.replaceChildren();view.textContent='Preview';return}
+    view.disabled=true;
+    try{await preview(file,shown);view.textContent='Hide'}catch(e){shown.textContent='Preview is not available here.'}
+    view.disabled=false;
+  };
+  cross.onclick=()=>{files[k].splice(files[k].indexOf(entry),1);card.remove();changed();setFileStatus(k,'Removed '+file.name+' and its text.')};
+  box.value=entry.text;box.setAttribute('aria-label','Text from '+file.name);
+  box.oninput=()=>{entry.text=box.value;changed()};
+  details.append(el('summary','Check or edit extracted text'),box);
+  head.append(el('b',file.name),view,cross);card.append(head,details,shown);
+  files[k].push(entry);$(k+'files').append(card);changed();
+}
+
+function loadScript(src){
+  if(src.includes('pdf.min.js')&&window.pdfjsLib)return Promise.resolve();
+  if(src.includes('tesseract.min.js')&&window.Tesseract)return Promise.resolve();
+  if(scriptPromises.has(src))return scriptPromises.get(src);
+  const promise=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=src;script.async=true;script.referrerPolicy='no-referrer';
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error('Could not load a text-extraction library. Check your internet connection.'));
+    document.head.append(script);
+  });
+  scriptPromises.set(src,promise);
+  return promise;
+}
+async function ensurePdfJs(){
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  if(!window.pdfjsLib)throw new Error('PDF reader did not load.');
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return window.pdfjsLib;
+}
+async function ensureTesseract(){
+  await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  if(!window.Tesseract)throw new Error('OCR library did not load.');
+  return window.Tesseract;
+}
+function setFileStatus(k,message){$(k+'state').textContent=message}
+function canvasForBitmap(bitmap,maxWidth=2200){
+  const scale=Math.min(1,maxWidth/bitmap.width);
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  return canvas;
+}
+async function extractImage(file,language){
+  const T=await ensureTesseract();
+  const worker=await T.createWorker(language);
+  try{
+    const bitmap=await createImageBitmap(file);
+    const canvas=canvasForBitmap(bitmap);
+    bitmap.close();
+    const result=await worker.recognize(canvas);
+    return result.data.text||'';
+  }finally{await worker.terminate()}
+}
+async function extractPdf(file,language,k){
+  const pdfjs=await ensurePdfJs();
+  const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  if(pdf.numPages>MAX_PDF_PAGES)throw new Error('This PDF has '+pdf.numPages+' pages. Please split it into files of '+MAX_PDF_PAGES+' pages or fewer.');
+  let worker=null;
+  const pages=[];
+  try{
+    for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+      setFileStatus(k,'Reading '+file.name+' — page '+pageNo+' of '+pdf.numPages+'…');
+      const page=await pdf.getPage(pageNo);
+      const content=await page.getTextContent();
+      const text=content.items.map(item=>item.str||'').join(' ').replace(/[ \t]+/g,' ').trim();
+      if(text.length>25){pages.push(text);continue}
+      if(!worker){
+        const T=await ensureTesseract();
+        worker=await T.createWorker(language);
+      }
+      const base=page.getViewport({scale:1});
+      const scale=Math.min(1.6,1800/base.width);
+      const viewport=page.getViewport({scale});
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+      await page.render({canvasContext:canvas.getContext('2d',{willReadFrequently:true}),viewport}).promise;
+      const result=await worker.recognize(canvas);
+      pages.push(result.data.text||'');
+      canvas.width=0;canvas.height=0;
+    }
+  }finally{
+    if(worker)await worker.terminate();
+    await pdf.destroy();
+  }
+  return pages.map((text,i)=>'Page '+(i+1)+':\n'+text).join('\n\n');
+}
+async function extractFile(file,k){
+  if(file.size>MAX_FILE_BYTES)throw new Error(file.name+' is larger than 15 MB.');
+  if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){
+    return await extractPdf(file,$('ocrLang').value,k);
+  }
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error('Use PDF, PNG, JPG or WEBP files.');
+  return await extractImage(file,$('ocrLang').value);
+}
+async function handleFiles(k,files){
+  if(!files.length)return;
+  readingFiles=true;
+  updateButtons();
+  const names=[];
+  const errors=[];
+  try{
+    for(const file of files){
+      try{
+        setFileStatus(k,'Converting '+file.name+' to editable text…');
+        const text=await extractFile(file,k);
+        if(!text.trim())throw new Error('No readable text found in '+file.name+'. Try a clearer image or paste the text manually.');
+        addFile(k,file,text);
+        names.push(file.name);
+      }catch(error){errors.push(/construct 'Worker'/.test(String(error.message||error))?file.name+': photos cannot be read inside this preview. Open the page from your website (GitHub Pages), or paste the text.':error.message||('Could not read '+file.name+'.'))}
+    }
+  }finally{
+    readingFiles=false;
+    updateButtons();
+    clearResult();
+    const messages=[];
+    if(names.length)messages.push('Converted: '+names.join(', ')+'. Open each file below to check its text.');
+    if(errors.length)messages.push(errors.join(' '));
+    setFileStatus(k,messages.join(' ')||'No text was extracted.');
+  }
+}
+function updateButtons(){
+  $('go').disabled=readingFiles||checking;
+  $('jdf').disabled=readingFiles||checking;
+  $('cvf').disabled=readingFiles||checking;
+}
+const clearResult=()=>{$('out').replaceChildren();$('st').textContent=''};
+function show(data){
+  const verdict=data.verdict||'';
+  const items=Array.isArray(data.items)?data.items:[];
+  const out=$('out');out.replaceChildren();
+  if(verdict){const p=el('p');p.append(el('mark',verdict));out.append(p)}
+  for(const [key,title] of GROUPS){
+    const list=items.filter(item=>item.status===key);
+    if(!list.length)continue;
+    const section=el('section');section.append(el('h2',title+' ('+list.length+')'));
+    for(const item of list){
+      const block=el('div');block.append(el('b',item.requirement));
+      if(item.have)block.append(el('p','On your CV: '+item.have));
+      if(key!=='have'){
+        if(item.missing)block.append(el('p','Not there: '+item.missing));
+        if(item.fix){const p=el('p');p.append(el('b','Do this: '),document.createTextNode(item.fix));block.append(p)}
+      }
+      section.append(block);
+    }
+    out.append(section);
+  }
+  return items.length+(verdict?1:0);
+}
+for(const k of ['jd','cv']){
+  $(k+'t').addEventListener('input',()=>{
+    $('consent').checked=false;
+    clearResult();
+  });
+  $(k+'f').addEventListener('change',async event=>{
+    const files=Array.from(event.target.files||[]);
+    event.target.value='';
+    await handleFiles(k,files);
+  });
+  $('clear'+k).addEventListener('click',()=>{
+    $(k+'t').value='';
+    files[k]=[];$(k+'files').replaceChildren();
+    $('consent').checked=false;
+    setFileStatus(k,k==='jd'?'Uploaded files are converted to editable text in this browser.':'Check the extracted text and remove personal details you do not want analysed.');
+    clearResult();
+  });
+}
+$('consent').addEventListener('change',clearResult);
+$('go').addEventListener('click',async()=>{
+  const say=message=>$('st').textContent=message;
+  $('out').replaceChildren();
+  const jd=fullText('jd');
+  const cv=fullText('cv');
+  if(!jd||!cv)return say('Add both the job post and your CV.');
+  if(!$('consent').checked)return say('Review the privacy notice and tick the consent box first.');
+  if(!WORKER_URL||WORKER_URL.includes('PASTE_YOUR_WORKER_URL_HERE'))return say('The Worker URL has not been added to index.html yet.');
+  if(jd.length+cv.length>60000)return say('The combined text is too long. Shorten the job post or CV to 60,000 characters or fewer.');
+  checking=true;updateButtons();say('Checking the job post against your CV…');
+  try{
+    const response=await fetch(WORKER_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({jd:{text:mask(jd)},cv:{text:mask(cv)}})
+    });
+    const data=await response.json();
+    if(fullText('jd')!==jd||fullText('cv')!==cv)return say('The text changed while checking. Press Check again.');
+    if(!response.ok)return say(data.error||'The AI service could not complete the request.');
+    show(data);say('');
+  }catch(error){say('Could not reach the AI service. Check your connection and Worker URL.')}
+  finally{checking=false;updateButtons()}
+});
+</script>
+</body>
+</html>
